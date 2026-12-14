@@ -39,11 +39,14 @@ export function LocalFileViewerPage({ route }: LocalFileViewerPageProps) {
   // 保存・削除のたびに「全て削除」ボタンの表示を読み直す (プレーヤーの key には使わない)。
   const [offlineChanges, setOfflineChanges] = useState(0);
   const onOfflineChange = useCallback(() => setOfflineChanges((count) => count + 1), []);
+  // 根 ('.') の一覧はサーバーが常に 400 (invalid) を返すので、開いたフォルダかファイルの親フォルダを引く。
+  // 根直下のファイルだけは引ける場所が無く 400 のまま (403 以外は無視するので動作には影響しない)。
+  const probeDir = route.kind === 'directory' ? route.path : (parentDirectoryOf(route.path) ?? '.');
   const accessProbe = useQuery({
-    queryKey: ['ticket-local-files-access-probe', route.ticketId],
+    queryKey: ['ticket-local-files-access-probe', route.ticketId, probeDir],
     queryFn: async () => {
       try {
-        await fetchLocalFileList(route.ticketId, '.');
+        await fetchLocalFileList(route.ticketId, probeDir);
       } catch (error) {
         // ガード通過後の 400 (パス不正) などはここでは関係ない。403 だけを失敗として扱う。
         if (isLocalFileAccessDenied(error)) throw error;
@@ -155,6 +158,11 @@ export function LocalFileViewerPage({ route }: LocalFileViewerPageProps) {
       </div>
     </div>
   );
+}
+
+function parentDirectoryOf(path: string): string | null {
+  const slash = path.lastIndexOf('/');
+  return slash <= 0 ? null : path.slice(0, slash);
 }
 
 function RemoveAllOfflineVideosButton({
