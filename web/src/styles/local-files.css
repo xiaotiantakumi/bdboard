@@ -104,6 +104,17 @@
   margin-inline: auto;
 }
 
+/*
+ * audio には元の大きさが無く、上の width/height: auto のままだと 0×0 につぶれて
+ * プレーヤーが見えなくなる (Chromium で実測)。幅と高さを明示する。
+ */
+audio.local-file-viewer-media {
+  width: 100%;
+  max-width: 640px;
+  height: 54px;
+  max-height: none;
+}
+
 .local-file-viewer-nav,
 .local-file-offline-actions {
   display: flex;

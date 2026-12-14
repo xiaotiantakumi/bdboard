@@ -83,8 +83,23 @@ describe('LocalFileViewerPage', () => {
       return el as HTMLVideoElement;
     });
     expect(video).toHaveAttribute('src', localFileRawUrl(TICKET_ID, path));
-    expect(fetchMock.mock.calls[0]?.[0]).toContain('/local-files/list?');
+    // 根 ('.') はサーバーが 400 を返すので、プローブはファイルの親フォルダを引く。
+    expect(fetchMock.mock.calls[0]?.[0]).toContain(`/local-files/list?path=${encodeURIComponent('out/13-demo')}`);
     expect(screen.queryByText(LOCAL_FILE_ACCESS_HELP)).not.toBeInTheDocument();
+  });
+
+  it('shows the audio player for an mp3', async () => {
+    const path = 'out/voices/irodori.mp3';
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ path: 'out/voices', entries: [], truncated: false })));
+    renderPage({ ticketId: TICKET_ID, path, kind: 'audio', size: 2048 });
+
+    const audio = await waitFor(() => {
+      const el = document.querySelector('audio');
+      expect(el).not.toBeNull();
+      return el as HTMLAudioElement;
+    });
+    expect(audio).toHaveAttribute('src', localFileRawUrl(TICKET_ID, path));
+    expect(audio).toHaveAttribute('controls');
   });
 
   it('shows an image, its path, its size, and the file name in the title', async () => {
