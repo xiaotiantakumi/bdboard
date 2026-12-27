@@ -562,7 +562,7 @@ describe('buildBdToolArgs', () => {
     );
     expect(emptyResult.ok).toBe(false);
 
-    const longText = 'x'.repeat(2001);
+    const longText = 'x'.repeat(4001);
     const longResult = buildBdToolArgs(
       'bd_comment',
       { id: 'bdboard-3tw.13', text: longText },
