@@ -77,7 +77,8 @@ const EXPECTED_VALUE_EXPORTS = [
   'searchTickets',
   'startTunnel',
   'stopTunnel',
-  'updateChatThread'
+  'updateChatThread',
+  'uploadTicketAttachment',
 ].sort();
 
 describe('api.ts export surface (bdboard-sso1.4 module split regression guard)', () => {

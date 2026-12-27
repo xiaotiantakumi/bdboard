@@ -103,6 +103,7 @@ export function TicketDetailSecondaryBody({
         onCommentTextChange={comment.setCommentText}
         canSubmit={comment.canSubmitComment}
         mutation={comment.mutation}
+        images={comment.images}
       />
     </>
   );

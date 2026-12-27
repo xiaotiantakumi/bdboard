@@ -29,6 +29,7 @@ const EXPECTED_IMPORT_ORDER = [
   'ticket-detail-8.css', 'base-7.css', 'ticket-detail-9.css',
   'local-files.css',
   'header-6.css',
+  'comment-images.css',
 ];
 
 interface ParsedIndexCss {

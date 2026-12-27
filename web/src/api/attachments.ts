@@ -25,3 +25,19 @@ export function deleteTicketAttachment(ticketId: string, fileName: string): Prom
     { method: 'DELETE' },
   ).then(() => undefined);
 }
+
+/** 画像を1枚アップロードする。filePath はサーバー上の絶対パス (コメントに書いて AI が読む)。 */
+export function uploadTicketAttachment(
+  ticketId: string,
+  mimeType: string,
+  data: string,
+): Promise<AttachmentDto & { filePath: string }> {
+  return fetchJson<{ attachment: AttachmentDto & { filePath: string } }>(
+    `/api/tickets/${encodeURIComponent(ticketId)}/attachments`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mimeType, data }),
+    },
+  ).then((response) => response.attachment);
+}

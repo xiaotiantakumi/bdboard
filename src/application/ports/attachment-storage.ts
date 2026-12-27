@@ -13,6 +13,8 @@ export interface StoredAttachment {
   readonly fileName: string;
   readonly byteLength: number;
   readonly createdAt: Date;
+  /** 保存先の絶対パス。save の戻り値にだけ入る (コメントに書いて AI が画像を読むため)。 */
+  readonly absolutePath?: string;
 }
 
 export interface AttachmentStoragePort {

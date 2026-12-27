@@ -31,6 +31,10 @@ function extractIds(items: readonly { id: string }[]): string[] {
   return items.map((item) => item.id).sort();
 }
 
+// oracle は fixture を採取した時点の bd の出力。実時刻で判定すると、fixture の defer_until
+// (2026-12-15) を過ぎた日から ready が食い違うので、採取時点に固定する。
+const FIXTURE_CAPTURED_AT = new Date('2026-08-15T00:00:00Z');
+
 const projects = listFixtureProjects();
 
 describe('bd oracle fixtures', () => {
@@ -41,7 +45,7 @@ describe('bd oracle fixtures', () => {
 
     const { tickets } = mapBdListToTickets(listRaw, projectName);
     const ctx = createReadinessContext(tickets);
-    const now = new Date();
+    const now = FIXTURE_CAPTURED_AT;
 
     const derivedBlocked = tickets
       .filter((ticket) => isBlocked(ticket, ctx))

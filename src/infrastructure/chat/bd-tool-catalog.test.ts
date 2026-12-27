@@ -205,6 +205,11 @@ describe('buildBdToolArgs', () => {
     });
   });
 
+  it('accepts a bd_comment long enough to carry attached image paths', () => {
+    const args = { id: 'bdboard-3tw.13', text: 'x'.repeat(4000) };
+    expect(buildBdToolArgs('bd_comment', args, PROJECT_ROOT)).toMatchObject({ ok: true });
+  });
+
   it('builds bd_comment argv with stdin text', () => {
     const result = buildBdToolArgs(
       'bd_comment',
@@ -557,7 +562,7 @@ describe('buildBdToolArgs', () => {
     );
     expect(emptyResult.ok).toBe(false);
 
-    const longText = 'x'.repeat(2001);
+    const longText = 'x'.repeat(4001);
     const longResult = buildBdToolArgs(
       'bd_comment',
       { id: 'bdboard-3tw.13', text: longText },

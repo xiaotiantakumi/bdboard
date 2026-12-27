@@ -13,7 +13,8 @@ import type { ApiDeps } from './api-deps.js';
 // 最終的に bd の argv に載るので、無制限だと spawn が E2BIG で落ち、exitCode:-1 が
 // classifyBdError に bd-not-found と誤分類される (bdboard-xgvh レビュー指摘)。
 const commentBodySchema = z.object({
-  text: z.string().min(1).max(2000),
+  // 入力欄は 2000 字まで。残りは添付画像のパス行 (最大4枚) の分。
+  text: z.string().min(1).max(4000),
 });
 
 export function createTicketCommentWriteRoutes(deps: ApiDeps): Hono {

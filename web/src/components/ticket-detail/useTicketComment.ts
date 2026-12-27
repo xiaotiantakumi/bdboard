@@ -11,16 +11,23 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { postTicketComment } from '../../api';
+import { useCommentImages } from './useCommentImages';
 
 export function useTicketComment(ticketId: string) {
   const queryClient = useQueryClient();
   const [commentText, setCommentText] = useState('');
   const trimmedCommentText = commentText.trim();
-  const canSubmitComment = trimmedCommentText.length > 0;
+  const images = useCommentImages(ticketId);
+  const { uploadAll, clear: clearImages } = images;
+  const canSubmitComment = trimmedCommentText.length > 0 || images.items.length > 0;
 
   const commentMutation = useMutation({
     mutationFn: async () => {
-      await postTicketComment(ticketId, trimmedCommentText);
+      const imageLines = await uploadAll();
+      await postTicketComment(
+        ticketId,
+        [trimmedCommentText, imageLines].filter((part) => part !== '').join('\n\n'),
+      );
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
@@ -28,12 +35,14 @@ export function useTicketComment(ticketId: string) {
         queryKey: ['ticket-comments', ticketId],
       });
       setCommentText('');
+      clearImages();
     },
   });
 
   const reset = useCallback(() => {
     setCommentText('');
-  }, []);
+    clearImages();
+  }, [clearImages]);
 
   return {
     commentText,
@@ -41,5 +50,6 @@ export function useTicketComment(ticketId: string) {
     canSubmitComment,
     mutation: commentMutation,
     reset,
+    images,
   };
 }
