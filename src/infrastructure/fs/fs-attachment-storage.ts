@@ -121,7 +121,7 @@ export function createFsAttachmentStorage(baseDir: string): AttachmentStoragePor
         try {
           await fs.writeFile(target, data, { flag: 'wx' });
           const stat = await fs.stat(target);
-          return { fileName, byteLength: stat.size, createdAt: stat.mtime };
+          return { fileName, byteLength: stat.size, createdAt: stat.mtime, absolutePath: target };
         } catch (err) {
           if ((err as NodeJS.ErrnoException).code === 'EEXIST') continue;
           throw err;

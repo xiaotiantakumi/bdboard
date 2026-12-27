@@ -7,6 +7,10 @@ import type { CommentDto } from '../../api';
 import { formatAbsoluteTime } from '../../formatAbsoluteTime';
 import { describeWriteError } from '../../writeAccessMessage';
 import { MarkdownContent } from '../MarkdownContent';
+import { CommentImageInput } from './CommentImageInput';
+import { CommentImages } from './CommentImages';
+import { splitCommentImages } from './commentImageLines';
+import { imageFilesFromClipboard, type CommentImagesState } from './useCommentImages';
 
 export interface TicketCommentsSectionMutation {
   isPending: boolean;
@@ -26,6 +30,32 @@ export interface TicketCommentsSectionProps {
   onCommentTextChange: (value: string) => void;
   canSubmit: boolean;
   mutation: TicketCommentsSectionMutation;
+  images: CommentImagesState;
+}
+
+function CommentBody({
+  text,
+  isTicketOnBoard,
+  onOpenTicket,
+}: {
+  text: string;
+  isTicketOnBoard: (ticketId: string) => boolean;
+  onOpenTicket: (ticketId: string) => void;
+}) {
+  const { body, images } = splitCommentImages(text);
+  return (
+    <>
+      {body !== '' && (
+        <MarkdownContent
+          text={body}
+          isTicketOnBoard={isTicketOnBoard}
+          onOpenTicket={onOpenTicket}
+          className="markdown-detail"
+        />
+      )}
+      <CommentImages images={images} />
+    </>
+  );
 }
 
 export function TicketCommentsSection({
@@ -40,6 +70,7 @@ export function TicketCommentsSection({
   onCommentTextChange,
   canSubmit,
   mutation,
+  images,
 }: TicketCommentsSectionProps) {
   return (
     <div className="detail-section">
@@ -70,11 +101,10 @@ export function TicketCommentsSection({
                   {formatAbsoluteTime(comment.createdAt)}
                 </time>
               </div>
-              <MarkdownContent
+              <CommentBody
                 text={comment.text}
                 isTicketOnBoard={isTicketOnBoard}
                 onOpenTicket={onOpenTicket}
-                className="markdown-detail"
               />
             </li>
           ))}
@@ -99,10 +129,18 @@ export function TicketCommentsSection({
           className="comment-form-input"
           value={commentText}
           onChange={(event) => onCommentTextChange(event.target.value)}
+          onPaste={(event) => {
+            const files = imageFilesFromClipboard(event.clipboardData);
+            // 画像を含まない貼り付けはブラウザに任せる。
+            if (files.length === 0) return;
+            event.preventDefault();
+            images.add(files);
+          }}
           rows={3}
           maxLength={2000}
           disabled={mutation.isPending}
         />
+        <CommentImageInput images={images} disabled={mutation.isPending} />
         <button
           type="submit"
           className="btn comment-form-submit"

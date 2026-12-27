@@ -196,7 +196,11 @@ export function createAttachmentRoutes(deps: AttachmentRoutesDeps): Hono {
       );
     }
 
-    return c.json({ attachment: toAttachmentDto(id, outcome.stored) }, 201);
+    // filePath は write-guard を通ったアップロード応答にだけ載せる (一覧 GET には出さない)。
+    return c.json(
+      { attachment: { ...toAttachmentDto(id, outcome.stored), filePath: outcome.stored.absolutePath } },
+      201,
+    );
   });
 
   app.get('/api/tickets/:id/attachments/:fileName', async (c) => {

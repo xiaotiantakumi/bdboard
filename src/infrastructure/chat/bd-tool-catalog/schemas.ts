@@ -89,7 +89,8 @@ export const bdCloseSchema = z
 export const bdCommentSchema = z
   .object({
     id: ticketIdSchema,
-    text: freeTextSchema,
+    // 画面の入力は 2000 字まで。残りは添付画像のパス行の分 (ticket-comment-write-routes.ts と揃える)。
+    text: z.string().min(1).max(4000, 'text too long'),
   })
   .strict();
 
