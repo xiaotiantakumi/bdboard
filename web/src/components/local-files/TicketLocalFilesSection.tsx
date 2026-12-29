@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { fetchTicketLocalFiles, type LocalFileRefDto } from '../../api/local-files';
 import { isLoopbackHostname } from './isLoopbackHostname';
 import { LOCAL_FILE_ACCESS_NOTICE, isLocalFileAccessDenied } from './localFileErrorMessage';
 import { formatByteSize } from '../TicketAttachments';
+import { LocalAudioPlayer } from './LocalAudioPlayer';
 import { LocalFileLabel } from './LocalFileLabel';
 import { localFileKindLabel } from './localFileKindLabel';
 import { LocalFolderThumbnails } from './LocalFolderThumbnails';
@@ -44,19 +45,41 @@ export function TicketLocalFilesSection({
     writeStoredLocalFileFilter(next);
   };
 
-  if (filesQuery.isError && isLocalFileAccessDenied(filesQuery.error) && !isLoopbackHostname(hostname)) {
+  // 一度出した音声の部品は、パネルを開いている間は残す。コメントの取得に失敗した再取得は、
+  // コメントだけに書かれた音声を欠いた 200 を返すので、そのまま追うと再生が止まる。
+  const seenAudio = useRef(new Map<string, LocalFileRefDto>());
+  for (const file of filesQuery.data?.files ?? []) {
+    if (file.kind === 'audio') seenAudio.current.set(`${ticketId}:${file.path}`, file);
+  }
+  const audioFiles = [...seenAudio.current]
+    .filter(([key, file]) => key === `${ticketId}:${file.path}`)
+    .map(([, file]) => file);
+  // 一度取れた一覧は、再取得が失敗しても消さない (消すと再生中の音声が止まる)。
+  if (filesQuery.data === undefined && isLocalFileAccessDenied(filesQuery.error) && !isLoopbackHostname(hostname)) {
     return <p className="local-file-note">{LOCAL_FILE_ACCESS_NOTICE}</p>;
   }
-  if (filesQuery.isPending || filesQuery.isError || filesQuery.data === undefined) {
+  if (filesQuery.data === undefined) {
     return null;
   }
   const files = filesQuery.data.files;
-  if (files.length === 0) return null;
+  if (files.length === 0 && audioFiles.length === 0) return null;
   const visibleFiles = filterLocalFiles(files, filter);
 
   return (
     <div className="detail-section">
       <h3>ファイル</h3>
+      {/* 音声はその場で聞ける (聞きながらコメントを書ける)。下の絞り込みを変えても止まらないよう一覧の外に置く。 */}
+      {audioFiles.map((file) => (
+        <div key={`${ticketId}:${file.path}`} className="local-audio-inline">
+          <span className="local-audio-name">{file.path}</span>
+          <LocalAudioPlayer
+            ticketId={ticketId}
+            path={file.path}
+            size={file.size}
+            preload={audioFiles.length > 3 ? 'none' : 'metadata'}
+          />
+        </div>
+      ))}
       <div className="local-file-filter" role="group" aria-label="ファイルの種類で絞り込み">
         {LOCAL_FILE_FILTER_OPTIONS.map((option) => (
           <button

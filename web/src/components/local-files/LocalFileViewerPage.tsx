@@ -55,7 +55,8 @@ export function LocalFileViewerPage({ route }: LocalFileViewerPageProps) {
     },
     retry: false,
   });
-  const denied = accessProbe.isError && isLocalFileAccessDenied(accessProbe.error);
+  // 一度通ったあとの再確認の失敗では、再生中のプレーヤーを外さない。
+  const denied = accessProbe.data === undefined && isLocalFileAccessDenied(accessProbe.error);
   const [shown, setShown] = useState<ShownFile>({
     path: route.path,
     kind: route.kind,

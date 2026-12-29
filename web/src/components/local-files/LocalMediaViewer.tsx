@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { localFileRawUrl } from '../../api/local-files';
 import { OFFLINE_VIDEO_MAX_BYTES } from '../../lib/offline-video';
 import { formatByteSize } from '../TicketAttachments';
+import { LocalAudioPlayer } from './LocalAudioPlayer';
 import { useOfflineVideo } from './useOfflineVideo';
 
 export interface LocalMediaViewerProps {
@@ -29,39 +30,29 @@ export function LocalMediaViewer({
   const [failed, setFailed] = useState(false);
   const offline = useOfflineVideo(ticketId, path, kind === 'video', size, onOfflineChange);
   const src = localFileRawUrl(ticketId, path);
-  const message = kind === 'video' ? '動画を再生できませんでした。' : '音声を再生できませんでした。';
   const knownSize = positiveSize(offline.entry?.size) ?? positiveSize(size);
   const tooLargeToSave = knownSize !== null && knownSize > OFFLINE_VIDEO_MAX_BYTES;
   if (offlineOnly && (kind !== 'video' || offline.blobUrl === null)) return null;
+  if (kind === 'audio') return <LocalAudioPlayer ticketId={ticketId} path={path} size={size} />;
 
   return (
     <div>
-      {kind === 'video' ? (
-        offline.blobUrl !== null ? (
-          // key を分け、ネットワーク再生の要素を使い回さず作り直す (src 属性から source への切替)。
-          <video
-            key="offline"
-            className="local-file-viewer-media"
-            controls
-            preload="metadata"
-            onPlay={offline.markPlayed}
-            onError={() => setFailed(true)}
-          >
-            {/* WebKit では blob URL を video の src 属性に付けると再生できないことがあるため source を使う。 */}
-            <source src={offline.blobUrl} type="video/mp4" />
-          </video>
-        ) : (
-          <video
-            key="network"
-            className="local-file-viewer-media"
-            controls
-            preload="metadata"
-            src={src}
-            onError={() => setFailed(true)}
-          />
-        )
+      {offline.blobUrl !== null ? (
+        // key を分け、ネットワーク再生の要素を使い回さず作り直す (src 属性から source への切替)。
+        <video
+          key="offline"
+          className="local-file-viewer-media"
+          controls
+          preload="metadata"
+          onPlay={offline.markPlayed}
+          onError={() => setFailed(true)}
+        >
+          {/* WebKit では blob URL を video の src 属性に付けると再生できないことがあるため source を使う。 */}
+          <source src={offline.blobUrl} type="video/mp4" />
+        </video>
       ) : (
-        <audio
+        <video
+          key="network"
           className="local-file-viewer-media"
           controls
           preload="metadata"
@@ -91,7 +82,7 @@ export function LocalMediaViewer({
       )}
       {failed && (
         <p className="local-file-note" role="alert">
-          {message}
+          動画を再生できませんでした。
         </p>
       )}
       {kind === 'video' && offline.error !== null && (
