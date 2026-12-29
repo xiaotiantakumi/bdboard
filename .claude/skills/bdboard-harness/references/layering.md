@@ -126,7 +126,7 @@ description に発動トリガーを書き、本文は骨格、詳細は referen
 3. bdboard は全プロジェクトの beads を横断表示するので、`harness-upstream` ラベルの
    チケットは bdboard 側のセッションから見える（ボードのラベル絞り込み、または
    watched project ごとに `bd -C <プロジェクトパス> list --label harness-upstream`）。
-   bdboard 側はそれを拾い、brushup-protocol.md の手順（Fable 検討 + 独立レビュー + PR）で
+   bdboard 側はそれを拾い、brushup-protocol.md の手順（Fable 検討 + PR。独立レビューは任意）で
    パック正本に反映する。
 
 ## 配布とバージョン — ブラシュアップを「ハーネスのバージョンアップ」として運ぶ
