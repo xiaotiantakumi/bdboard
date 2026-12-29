@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { fetchTicketLocalFiles, type LocalFileRefDto } from '../../api/local-files';
 import { isLoopbackHostname } from './isLoopbackHostname';
 import { LOCAL_FILE_ACCESS_NOTICE, isLocalFileAccessDenied } from './localFileErrorMessage';
@@ -45,6 +45,15 @@ export function TicketLocalFilesSection({
     writeStoredLocalFileFilter(next);
   };
 
+  // 一度出した音声の部品は、パネルを開いている間は残す。コメントの取得に失敗した再取得は、
+  // コメントだけに書かれた音声を欠いた 200 を返すので、そのまま追うと再生が止まる。
+  const seenAudio = useRef(new Map<string, LocalFileRefDto>());
+  for (const file of filesQuery.data?.files ?? []) {
+    if (file.kind === 'audio') seenAudio.current.set(`${ticketId}:${file.path}`, file);
+  }
+  const audioFiles = [...seenAudio.current]
+    .filter(([key, file]) => key === `${ticketId}:${file.path}`)
+    .map(([, file]) => file);
   // 一度取れた一覧は、再取得が失敗しても消さない (消すと再生中の音声が止まる)。
   if (filesQuery.data === undefined && isLocalFileAccessDenied(filesQuery.error) && !isLoopbackHostname(hostname)) {
     return <p className="local-file-note">{LOCAL_FILE_ACCESS_NOTICE}</p>;
@@ -53,21 +62,24 @@ export function TicketLocalFilesSection({
     return null;
   }
   const files = filesQuery.data.files;
-  if (files.length === 0) return null;
+  if (files.length === 0 && audioFiles.length === 0) return null;
   const visibleFiles = filterLocalFiles(files, filter);
 
   return (
     <div className="detail-section">
       <h3>ファイル</h3>
       {/* 音声はその場で聞ける (聞きながらコメントを書ける)。下の絞り込みを変えても止まらないよう一覧の外に置く。 */}
-      {files
-        .filter((file) => file.kind === 'audio')
-        .map((file) => (
-          <div key={file.path} className="local-audio-inline">
-            <span className="local-audio-name">{file.path}</span>
-            <LocalAudioPlayer ticketId={ticketId} path={file.path} size={file.size} />
-          </div>
-        ))}
+      {audioFiles.map((file) => (
+        <div key={`${ticketId}:${file.path}`} className="local-audio-inline">
+          <span className="local-audio-name">{file.path}</span>
+          <LocalAudioPlayer
+            ticketId={ticketId}
+            path={file.path}
+            size={file.size}
+            preload={audioFiles.length > 3 ? 'none' : 'metadata'}
+          />
+        </div>
+      ))}
       <div className="local-file-filter" role="group" aria-label="ファイルの種類で絞り込み">
         {LOCAL_FILE_FILTER_OPTIONS.map((option) => (
           <button

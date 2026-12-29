@@ -6,8 +6,30 @@ export function skipAudio(audio: HTMLAudioElement, seconds: number): void {
   audio.currentTime = Math.min(Math.max(audio.currentTime + seconds, 0), end);
 }
 
+/** ロック画面の操作を持っている要素。同時に鳴らすのはこの 1 つだけ。 */
+let owner: HTMLAudioElement | null = null;
+
+const ACTIONS: readonly MediaSessionAction[] = ['play', 'pause', 'seekbackward', 'seekforward', 'seekto'];
+
+/** 画面から外した要素の登録を消す。残すとロック画面の再生で、止める部品の無い音が鳴る。 */
+export function releaseMediaSession(audio: HTMLAudioElement): void {
+  if (owner !== audio) return;
+  owner = null;
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = null;
+  for (const action of ACTIONS) {
+    try {
+      navigator.mediaSession.setActionHandler(action, null);
+    } catch {
+      // この操作に対応していないブラウザは飛ばす。
+    }
+  }
+}
+
 /** いま再生を始めた要素に操作を向ける。前後の曲は登録しない (iOS で秒送りボタンが置き換わるため)。 */
 export function bindMediaSession(audio: HTMLAudioElement, title: string, album: string): void {
+  if (owner !== null && owner !== audio && !owner.paused) owner.pause();
+  owner = audio;
   if (!('mediaSession' in navigator)) return;
   if (typeof MediaMetadata !== 'undefined') {
     navigator.mediaSession.metadata = new MediaMetadata({ title, album, artist: 'bdboard' });
