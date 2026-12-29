@@ -259,3 +259,26 @@ audio.local-file-viewer-media {
   width: 240px;
   height: 135px;
 }
+
+.local-audio-inline {
+  margin-bottom: 12px;
+}
+
+.local-audio-name {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  margin-bottom: 4px;
+}
+
+.local-audio-skip {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.local-audio-skip button {
+  min-height: 44px;
+  flex: 1;
+  max-width: 160px;
+}

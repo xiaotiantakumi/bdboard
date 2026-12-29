@@ -176,4 +176,23 @@ describe('TicketLocalFilesSection', () => {
       'noopener',
     );
   });
+
+  it('keeps the same playing audio element across a failed refetch and a filter change', async () => {
+    const user = userEvent.setup();
+    const fetchMock = installFetch([{ path: 'out/talk.mp3', kind: 'audio', size: 100 }]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <TicketLocalFilesSection ticketId={TICKET_ID} hostname="localhost" />
+      </QueryClientProvider>,
+    );
+    const audio = await screen.findByLabelText('talk.mp3');
+
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 403 }));
+    await client.refetchQueries();
+    await waitFor(() => expect(client.getQueryCache().getAll()[0]?.state.status).toBe('error'));
+    for (const chip of screen.getAllByRole('button', { pressed: false })) await user.click(chip);
+
+    expect(screen.getByLabelText('talk.mp3')).toBe(audio);
+  });
 });
